@@ -1,0 +1,10 @@
+{
+  "name": "corev-skills",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun scripts/check.ts",
+    "index": "bun scripts/index.ts",
+    "release": "bun scripts/release.ts"
+  }
+}

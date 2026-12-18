@@ -1,0 +1,11 @@
+name: Skill idea
+description: An area corev's reviews should cover.
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it look for
+      description: The kind of problem, the languages or files it applies to, and an example made up for this issue.
+    validations:
+      required: true

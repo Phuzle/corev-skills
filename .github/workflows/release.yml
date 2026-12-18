@@ -1,0 +1,57 @@
+name: Release
+
+# A maintainer pushes a vX.Y.Z tag; this builds the zip and attaches it, with index.json, to a
+# GitHub release. Run it by hand to build the zip without releasing anything.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun scripts/check.ts
+      - name: Build the zip
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          case "$REF" in v[0-9]*.[0-9]*.[0-9]*) tag="$REF" ;; *) tag=v0.0.0 ;; esac
+          bun scripts/release.ts "$tag"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    # Only this job can write, and only in the protected environment.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a version tag: $TAG"; exit 1 ;; esac
+          bun scripts/release.ts "$TAG"
+          zip="dist/corev-skills-$TAG.zip"
+          sum=$(sha256sum "$zip" | cut -d' ' -f1)
+          count=$(bun -e 'console.log((await Bun.file("index.json").json()).skills.length)')
+          printf '%s skills.\n\nFor corev'"'"'s skills.lock:\n\n```json\n{ "tag": "%s", "sha256": "%s" }\n```\n' "$count" "$TAG" "$sum" > notes.md
+          gh release create "$TAG" "$zip" dist/index.json --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md --verify-tag

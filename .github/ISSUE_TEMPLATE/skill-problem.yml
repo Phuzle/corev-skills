@@ -1,0 +1,22 @@
+name: A skill gets something wrong
+description: A false finding, a missed issue, or outdated advice in a skill.
+labels: [skill]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Skill
+      description: publisher/name, e.g. phuzle/security
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What the review said, and what it should have said. Use made-up code, never code from a private repo, and no secrets.
+    validations:
+      required: true
+  - type: input
+    id: corev
+    attributes:
+      label: corev version and model
